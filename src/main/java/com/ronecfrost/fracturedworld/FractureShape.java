@@ -23,19 +23,49 @@ public final class FractureShape {
         double rough = (noise(seed+15,x,z,48)-0.5)*14 + (noise(seed+31,x,z,13)-0.5)*5;
         return Math.max(-59,Math.min(30,(int)Math.round(25-84*t+rough)));
     }
-    /** Rare source remnants: separate ellipsoids entirely within former ocean columns. */
-    public static boolean deep(long seed,int x,int y,int z) {
-        if (y < -58 || y > -8) return false;
-        int cell=192, gx=Math.floorDiv(x,cell), gz=Math.floorDiv(z,cell);
+    /** Narrow, sparse coastal fissures; never deliberately cut a river biome. */
+    public static boolean fissure(long seed,int x,int z,double oceanDistance,boolean river) {
+        if(river || oceanDistance > 96 || oceanDistance < 8) return false;
+        double ridge=Math.abs(noise(seed+201,x,z,96)-0.5);
+        return ridge < 0.025 && noise(seed+202,x,z,256)>0.64;
+    }
+    public static final int KEEP=0, DRAIN=1, SEAL=2;
+    /** Distances are in blocks, including beach and fissure buffers. */
+    public static int fluidAction(int distance,int aboveBottom) {
+        if(distance<=20) return DRAIN;
+        if(distance<=32 || aboveBottom<=8) return SEAL;
+        return KEEP;
+    }
+    /** Each bit represents an original underground Y from -58 to -8.
+     * Angular rock faces, stepped shelves and torn-out top slabs, calculated once per column.
+     */
+    public static long deepMask(long seed,int x,int z) {
+        int cell=192,gx=Math.floorDiv(x,cell),gz=Math.floorDiv(z,cell);
+        double rough=(noise(seed+106,x,z,15)-0.5)*0.34;
+        double tear=noise(seed+107,x,z,19), chip=noise(seed+108,x,z,7);
+        long mask=0;
         for(int a=gx-1;a<=gx+1;a++) for(int b=gz-1;b<=gz+1;b++) {
             if(unit(seed+101,a,b)>0.32) continue;
             double cx=a*(double)cell+48+96*unit(seed+102,a,b);
             double cz=b*(double)cell+48+96*unit(seed+103,a,b);
-            double rx=24+42*unit(seed+104,a,b), rz=24+42*unit(seed+105,a,b);
-            double dy=(y+33)/21.0, dx=(x-cx)/rx, dz=(z-cz)/rz;
-            double edge=1+(noise(seed+106,x,z,15)-0.5)*0.22;
-            if(dx*dx+dy*dy+dz*dz < edge) return true;
+            double rx=24+42*unit(seed+104,a,b),rz=24+42*unit(seed+105,a,b);
+            double angle=unit(seed+109,a,b)*Math.PI;
+            double cos=Math.cos(angle),sin=Math.sin(angle);
+            double dx=Math.abs(((x-cx)*cos+(z-cz)*sin)/rx);
+            double dz=Math.abs((-(x-cx)*sin+(z-cz)*cos)/rz);
+            double d=Math.max(dx,dz)+0.34*Math.min(dx,dz);
+            if(d>=1+rough) continue;
+            double depth=Math.max(0,1-d+rough);
+            int top=-33+4*(int)Math.floor(5*Math.sqrt(depth));
+            int bottom=-33-3*(int)Math.ceil(7*Math.sqrt(depth));
+            if(tear>0.59) top-=4*(1+(int)Math.floor((tear-0.59)*10));
+            if(chip>0.74) top-=4;
+            top=Math.min(-8,top); bottom=Math.max(-58,bottom);
+            for(int y=bottom;y<=top;y++) mask|=1L<<(y+58);
         }
-        return false;
+        return mask;
+    }
+    public static boolean deep(long seed,int x,int y,int z) {
+        return y>=-58 && y<=-8 && (deepMask(seed,x,z)&(1L<<(y+58)))!=0;
     }
 }

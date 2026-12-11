@@ -1,18 +1,13 @@
-# Fractured World — 0.1.0
-Experimental Minecraft Java 1.21.1 / NeoForge mod. Create a **new** world and select **Fractured World** in the World Type selector. Normal worlds and the Nether/End are unaffected. Creative-mode testing is recommended.
+# Fractured World — 0.1.1
+Minecraft Java 1.21.1 / NeoForge. Create a new world and select Fractured World in the World Type selector. Normal worlds and the Nether/End are unaffected.
 
-## Prototype
-- Uses the ordinary Overworld biome source and noise settings, including compatible datapack/mod modifications.
-- Runs a seed-deterministic carving pass on newly generated protochunks after features/structures, before initial lighting.
-- Ocean-tagged columns become void; rivers and beaches remain. Coast proximity and smooth seeded noise vary underside depth; inland cores retain deep ores and caves.
-- Sparse rounded underground remnants can survive beneath former oceans. They are real source blocks, not newly painted deepslate.
-- Expanded dimension: Y=-512 through 511. Initial terrain is still at source altitude.
-- Removes bedrock from remaining land to expose the underside. Rebuilds heightmaps and removes deleted block entities.
+## 0.1.1 — Coastal drainage
+- Preserve beach terrain, drain all generated fluids and meltable ice in beach columns and a roughly 20-block buffer around beaches, oceans and new fissures. Remove waterlogged fluid where possible.
+- Replace generated fluid and meltable ice in the next roughly 12 blocks with solid stone, clay or deepslate; seal fluid within eight blocks of the carved underside outside the dry buffer. Inland rivers and ordinary player-placed fluids are unaffected by the generation pass. River mouths near void become dry or plugged. Not a global fluid tick disable.
+- Sparse, seed-based narrow coastal fissures, not deliberately cutting river-tagged biomes. Full continental displacement still pending.
+- Angular deepslate remnants with stepped rock faces and torn-out top sections; retain source blocks and ores. Calculate fragment geometry once per column and skip empty chunk sections.
+- Expanded dimension Y=-512 through 511, source terrain elevation unchanged.
 
-## Known limitations
-This is a first carving experiment, not the final coordinate-remapping engine. No continent offsets, horizontal shifts, overlapping continents, river fractures or external source-world cache yet. Structures may be cut; locate metadata can point at removed structures. Vanilla aquatic progression is not guaranteed. Cross-chunk decoration, fluid updates, spawn safety, modded generators and performance require in-game testing. A large dimension may be expensive. Do not install on existing survival saves.
-The preset uses vanilla noise generation; mods replacing the generator need an adapter or a custom preset using the fractured dimension type. Compatibility is not guaranteed.
-See Actions for build status; a successful compile is not an in-game test.
-
-## Build
-Java 21, Gradle 8.14.3. Run `gradle build`. GitHub Actions compiles and runs the shape tests, then uploads the versioned JAR. 
+## Testing and limitations
+New world recommended: only newly generated chunks receive these changes. Old waterfalls remain and mixed versions may produce generation seams. No runtime benchmark or in-game validation yet; fluid updates from unsealed features, unusually steep terrain, or mods can still occur. Natural river mouths are intentionally altered and some coastal aquatic materials lost. No universal worldgen compatibility, structure metadata remapping, continental displacement or overlap yet. The preset uses vanilla noise generation and compatible modifications; custom generators require adapters. Some structures may be severed. Back up saves.
+Java 21, Gradle 8.14.3: gradle build. CI runs pure shape tests and publishes the versioned JAR on success.
