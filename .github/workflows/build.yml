@@ -21,18 +21,18 @@ jobs:
         run: gradle build --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: fractured-world-0.1.1-neoforge-1.21.1
-          path: build/libs/fractured-world-neoforge-1.21.1-0.1.1.jar
+          name: fractured-world-0.1.2-neoforge-1.21.1
+          path: build/libs/fractured-world-neoforge-1.21.1-0.1.2.jar
           if-no-files-found: error
       - name: Publish experimental release
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=v0.1.1
-          jar=build/libs/fractured-world-neoforge-1.21.1-0.1.1.jar
+          tag=v0.1.2
+          jar=build/libs/fractured-world-neoforge-1.21.1-0.1.2.jar
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "$jar" --clobber
           else
-            gh release create "$tag" "$jar" --target "$GITHUB_SHA" --prerelease --title "Fractured World 0.1.1 (experimental)" --notes "Coastal drainage and fluid seals, small coastal fractures, rougher deep islands and empty-section optimization. New worlds recommended. Compile/shape checks are not in-game testing."
+            gh release create "$tag" "$jar" --target "$GITHUB_SHA" --prerelease --title "Fractured World 0.1.2 (experimental)" --notes "No artificial fluid plugs, rounded and cracked undersides, branching coastal fractures, more deep fragments. New worlds recommended. Compile/shape checks are not in-game testing."
           fi

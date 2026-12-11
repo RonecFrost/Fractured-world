@@ -3,7 +3,7 @@ plugins {
     id 'net.neoforged.moddev' version '2.0.150'
 }
 group = 'com.ronecfrost.fracturedworld'
-version = '0.1.1'
+version = '0.1.2'
 base { archivesName = 'fractured-world-neoforge-1.21.1' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 neoForge {
