@@ -5,3 +5,5 @@ pluginManagement {
     }
 }
 rootProject.name = 'fractured-world'
+
+include 'waterfall-dispersion'

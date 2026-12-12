@@ -1,0 +1,22 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+[[mods]]
+modId="waterfalldispersion"
+version="0.1.0"
+displayName="Waterfall Dispersion"
+description="Limits uninterrupted waterfalls and adds dissipating mist."
+[[mixins]]
+config="waterfalldispersion.mixins.json"
+[[dependencies.waterfalldispersion]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.219,21.2)"
+ordering="NONE"
+side="BOTH"
+[[dependencies.waterfalldispersion]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.21.2)"
+ordering="NONE"
+side="BOTH"

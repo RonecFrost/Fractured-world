@@ -1,0 +1,11 @@
+{
+  "waterfalldispersion.configuration.title": "Waterfall Dispersion Settings",
+  "waterfalldispersion.configuration.section.waterfalldispersion.common.toml": "Waterfall behaviour",
+  "waterfalldispersion.configuration.section.waterfalldispersion.client.toml": "Mist visuals",
+  "waterfalldispersion.configuration.enabled": "Enable waterfall dispersion",
+  "waterfalldispersion.configuration.maxFall": "Maximum waterfall length (blocks)",
+  "waterfalldispersion.configuration.cleanActiveTails": "Trim active over-limit water",
+  "waterfalldispersion.configuration.mist": "Enable mist particles",
+  "waterfalldispersion.configuration.mistDistance": "Mist dispersal distance (blocks)",
+  "waterfalldispersion.configuration.mistDensity": "Mist density (1–3)"
+}

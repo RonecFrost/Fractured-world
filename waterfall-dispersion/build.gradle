@@ -1,0 +1,24 @@
+plugins {
+    id 'java'
+    id 'net.neoforged.moddev'
+}
+group = 'com.ronecfrost.waterfalldispersion'
+version = '0.1.0'
+base { archivesName = 'waterfall-dispersion-neoforge-1.21.1' }
+java.toolchain.languageVersion = JavaLanguageVersion.of(21)
+neoForge {
+    version = '21.1.219'
+    runs {
+        client { client() }
+        server { server(); programArgument '--nogui' }
+    }
+    mods {
+        waterfalldispersion { sourceSet sourceSets.main }
+    }
+}
+tasks.register('fallTest', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.ronecfrost.waterfalldispersion.FallLengthTest'
+}
+check.dependsOn fallTest
