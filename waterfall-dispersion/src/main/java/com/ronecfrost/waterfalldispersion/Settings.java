@@ -6,7 +6,7 @@ public final class Settings {
     private static final String PREFIX="waterfalldispersion.configuration.";
     public static final ModConfigSpec COMMON,CLIENT;
     public static final ModConfigSpec.BooleanValue ENABLED,CLEAN_ACTIVE_TAILS,MIST;
-    public static final ModConfigSpec.IntValue MAX_FALL,MIST_DISTANCE,MIST_DENSITY,MIST_RANGE,PARTICLE_BUDGET,DRIFT_STRENGTH;
+    public static final ModConfigSpec.IntValue MAX_FALL,MIST_DISTANCE,MIST_DENSITY,MIST_RANGE,PARTICLE_BUDGET,DRIFT_STRENGTH,SPRAY_HEIGHT;
     public enum Drift { FLOW, WEST, EAST, NORTH, SOUTH, STILL }
     public static final ModConfigSpec.EnumValue<Drift> DRIFT;
     static {
@@ -33,6 +33,8 @@ public final class Settings {
             .translation(PREFIX+"drift").defineEnum("drift",Drift.FLOW);
         DRIFT_STRENGTH=b.comment("Horizontal drift strength in percent.")
             .translation(PREFIX+"driftStrength").defineInRange("driftStrength",100,0,200);
+        SPRAY_HEIGHT=b.comment("How many blocks above the waterfall tip the additional short-lived spray can begin. The main plume starts one block higher regardless.")
+            .translation(PREFIX+"sprayHeight").defineInRange("sprayHeight",3,1,6);
         CLIENT=b.build();
     }
 }

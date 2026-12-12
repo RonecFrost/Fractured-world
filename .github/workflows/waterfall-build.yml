@@ -25,18 +25,18 @@ jobs:
         run: gradle :waterfall-dispersion:build --stacktrace
       - uses: actions/upload-artifact@v4
         with:
-          name: waterfall-dispersion-0.1.1-neoforge-1.21.1
-          path: waterfall-dispersion/build/libs/waterfall-dispersion-neoforge-1.21.1-0.1.1.jar
+          name: waterfall-dispersion-0.1.2-neoforge-1.21.1
+          path: waterfall-dispersion/build/libs/waterfall-dispersion-neoforge-1.21.1-0.1.2.jar
           if-no-files-found: error
       - name: Publish companion release
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=waterfall-v0.1.1
-          jar=waterfall-dispersion/build/libs/waterfall-dispersion-neoforge-1.21.1-0.1.1.jar
+          tag=waterfall-v0.1.2
+          jar=waterfall-dispersion/build/libs/waterfall-dispersion-neoforge-1.21.1-0.1.2.jar
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" "$jar" --clobber
           else
-            gh release create "$tag" "$jar" --target "$GITHUB_SHA" --prerelease --title "Waterfall Dispersion 0.1.1 (standalone)" --notes "Minecraft 1.21.1 NeoForge 21.1.219+. Continuous nearby spray, expanding translucent mist, flow-directed drift and particle budgets. Separate JAR, no Fractured World dependency. Compile and pure logic tests are not in-game testing."
+            gh release create "$tag" "$jar" --target "$GITHUB_SHA" --prerelease --title "Waterfall Dispersion 0.1.2 (standalone)" --notes "Minecraft 1.21.1 NeoForge 21.1.219+. Connected waterfall emitters, steady shared particle allocation, raised spray and mist overlap. Separate JAR, no Fractured World dependency. Compile and pure logic tests are not in-game testing."
           fi

@@ -50,7 +50,12 @@ public final class MistParticle extends TextureSheetParticle {
         // Avoid showing clouds through solid terrain or far outside the local view.
         if((age&3)==0){
             BlockPos p=BlockPos.containing(x,y,z);
-            if(!level.hasChunkAt(p)||!level.getBlockState(p).isAir()){remove();return;}
+            if(!level.hasChunkAt(p)){remove();return;}
+            var block=level.getBlockState(p);
+            // The plume now overlaps the last water blocks. Do not kill newborn
+            // puffs just because they are inside the falling sheet.
+            boolean inWater=block.is(net.minecraft.world.level.block.Blocks.WATER);
+            if(!block.isAir()&&!(inWater&&age<=24)){remove();return;}
             var camera=Minecraft.getInstance().gameRenderer.getMainCamera().getPosition();
             double range=Settings.MIST_RANGE.get()+8.0;
             if(camera.distanceToSqr(x,y,z)>range*range)remove();

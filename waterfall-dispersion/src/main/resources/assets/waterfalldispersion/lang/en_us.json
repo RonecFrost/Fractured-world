@@ -11,5 +11,6 @@
   "waterfalldispersion.configuration.mistRange": "Mist render range (blocks)",
   "waterfalldispersion.configuration.particleBudget": "Global particle budget per tick",
   "waterfalldispersion.configuration.drift": "Mist drift direction",
-  "waterfalldispersion.configuration.driftStrength": "Drift strength (%)"
+  "waterfalldispersion.configuration.driftStrength": "Drift strength (%)",
+  "waterfalldispersion.configuration.sprayHeight": "Upper spray height (blocks)"
 }

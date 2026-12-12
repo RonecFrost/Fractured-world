@@ -3,7 +3,7 @@ plugins {
     id 'net.neoforged.moddev'
 }
 group = 'com.ronecfrost.waterfalldispersion'
-version = '0.1.1'
+version = '0.1.2'
 base { archivesName = 'waterfall-dispersion-neoforge-1.21.1' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 neoForge {
@@ -29,3 +29,10 @@ tasks.register('mistTest', JavaExec) {
     mainClass = 'com.ronecfrost.waterfalldispersion.MistMathTest'
 }
 check.dependsOn mistTest
+
+tasks.register('groupTest', JavaExec) {
+    dependsOn testClasses
+    classpath = sourceSets.test.runtimeClasspath
+    mainClass = 'com.ronecfrost.waterfalldispersion.GroupEmissionTest'
+}
+check.dependsOn groupTest
