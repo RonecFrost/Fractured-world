@@ -5,6 +5,8 @@ import java.util.function.BiPredicate;
 /** A deterministic bounded coarse connected-component map. No chunk loading. */
 public final class LandmassPlanner {
     public static final int CELL=64, MAX_CELLS=2048;
+    public static final double SPLIT_CHANCE=0.25;
+    public static final int MIN_OFFSET=-224, MAX_OFFSET=192;
     private final long seed;
     private final Map<Long,Plan> plans=new HashMap<>();
     private final Map<Long,Boolean> landCache=new HashMap<>();
@@ -15,7 +17,7 @@ public final class LandmassPlanner {
     }
     public LandmassPlanner(long seed){
         this.seed=seed;
-        int large=FractureShape.unit(seed+901,0,0)<0.5?-48:48;
+        int large=FractureShape.unit(seed+901,0,0)<0.5?-112:112;
         giant=new Plan(large,large,false,true,0,Long.MIN_VALUE);
     }
     private static long key(int x,int z){return ((long)x<<32)^(z&0xffffffffL);}
@@ -68,19 +70,43 @@ public final class LandmassPlanner {
         long anchor=Collections.min(cells);
         int ax=x(anchor),az=z(anchor);
         int base=offset(seed,ax,az);
-        if(cells.size()<12||FractureShape.unit(seed+902,ax,az)>=0.05)
+        if(cells.size()<8||FractureShape.unit(seed+902,ax,az)>=SPLIT_CHANCE)
             return new Plan(base,base,false,true,0,anchor);
         int minX=Integer.MAX_VALUE,maxX=Integer.MIN_VALUE,minZ=minX,maxZ=maxX;
         for(long k:cells){minX=Math.min(minX,x(k));maxX=Math.max(maxX,x(k));minZ=Math.min(minZ,z(k));maxZ=Math.max(maxZ,z(k));}
-        boolean alongX=maxX-minX>=maxZ-minZ;
-        int lineCell=alongX?Math.floorDiv(minX+maxX+1,2):Math.floorDiv(minZ+maxZ+1,2);
-        Set<Long> left=new HashSet<>(),right=new HashSet<>();
-        for(long k:cells)((alongX?x(k):z(k))<lineCell?left:right).add(k);
-        // Reject a split that would produce more than two coarse connected pieces.
-        if(left.size()<4||right.size()<4||!connected(left)||!connected(right))
-            return new Plan(base,base,false,true,0,anchor);
-        int second=base>=0?Math.max(-144,base-112):Math.min(144,base+112);
-        return new Plan(base,second,true,alongX,lineCell*CELL,anchor);
+        boolean preferX=maxX-minX>=maxZ-minZ;
+        // Try central and off-center cuts on both axes. Prefer balanced,
+        // connected pieces over a single arbitrary midpoint.
+        boolean bestAxis=preferX;
+        int bestLine=0;
+        double bestScore=-1;
+        for(boolean alongX:new boolean[]{preferX,!preferX}){
+            int min=alongX?minX:minZ,max=alongX?maxX:maxZ;
+            if(max<=min)continue;
+            Set<Integer> lines=new LinkedHashSet<>();
+            for(double fraction:new double[]{0.5,0.4,0.6,0.3,0.7,0.2,0.8}){
+                int line=min+(int)Math.round((max-min+1)*fraction);
+                if(line>min&&line<=max)lines.add(line);
+            }
+            for(int line:lines){
+                Set<Long> left=new HashSet<>(),right=new HashSet<>();
+                for(long k:cells)((alongX?x(k):z(k))<line?left:right).add(k);
+                int smaller=Math.min(left.size(),right.size());
+                if(smaller<4||smaller<cells.size()*0.20)continue;
+                double score=smaller/(double)cells.size()+(alongX==preferX?0.025:0);
+                if(score<=bestScore||!connected(left)||!connected(right))continue;
+                bestScore=score;bestLine=line;bestAxis=alongX;
+            }
+        }
+        if(bestScore<0)return new Plan(base,base,false,true,0,anchor);
+        int second=oppositeOffset(seed,ax,az,base);
+        return new Plan(base,second,true,bestAxis,bestLine*CELL,anchor);
+    }
+    public static int oppositeOffset(long seed,int gx,int gz,int base){
+        // Opposite elevation bands guarantee conspicuous separation even when
+        // the first half is near the middle of its allowed range.
+        int magnitude=112+4*(int)(FractureShape.unit(seed+906,gx,gz)*(base>=0?29:21));
+        return base>=0?-magnitude:magnitude;
     }
     private static boolean connected(Set<Long> set){
         Set<Long> seen=new HashSet<>();ArrayDeque<Long> q=new ArrayDeque<>();
@@ -90,11 +116,16 @@ public final class LandmassPlanner {
     }
     public static int offset(long seed,int gx,int gz){
         // Multiples of four keep biome-quart displacement aligned.
-        return 4*((int)Math.floor(73*FractureShape.unit(seed+903,gx,gz))-36);
+        double u=FractureShape.unit(seed+903,gx,gz);
+        if(u<0.45)return -64-4*(int)(41*FractureShape.unit(seed+907,gx,gz));
+        if(u<0.90)return 64+4*(int)(33*FractureShape.unit(seed+907,gx,gz));
+        return 4*((int)(25*FractureShape.unit(seed+907,gx,gz))-12);
     }
     public static int satelliteOffset(long seed,int x,int z,int base){
-        int delta=4*(4+(int)(FractureShape.unit(seed+904,x,z)*9));
+        int delta=4*(8+(int)(FractureShape.unit(seed+904,x,z)*17));
         if(FractureShape.unit(seed+905,x,z)<0.5)delta=-delta;
-        return Math.max(-176,Math.min(176,base+delta));
+        int target=base+delta;
+        if(target<MIN_OFFSET||target>MAX_OFFSET)target=base-delta;
+        return Math.max(MIN_OFFSET,Math.min(MAX_OFFSET,target));
     }
 }

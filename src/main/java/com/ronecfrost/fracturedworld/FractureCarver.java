@@ -90,7 +90,7 @@ public final class FractureCarver {
                 else if(f> -s.gap()) {cut=true;break;}
                 else edge=Math.min(edge,-f-s.gap());
             }
-            int offset=-144;
+            int offset=-288;
             if(!ocean){
                 // One coarse plan per 64-block land cell; fine coast slivers resolve individually.
                 long planKey=key(Math.floorDiv(x,LandmassPlanner.CELL),Math.floorDiv(z,LandmassPlanner.CELL));
@@ -101,7 +101,14 @@ public final class FractureCarver {
                     if(gap<0)cut=true;
                     edge=Math.min(edge,gap);
                 }
-                if(fragment!=null)offset=LandmassPlanner.satelliteOffset(seed,(int)fragment.x(),(int)fragment.z(),offset);
+                if(fragment!=null){
+                    // All columns of one satellite use its center's parent plan.
+                    // Otherwise a satellite crossing a coarse grid line could shear.
+                    int fx=(int)Math.round(fragment.x()),fz=(int)Math.round(fragment.z());
+                    int cx=Math.floorDiv(fx,LandmassPlanner.CELL),cz=Math.floorDiv(fz,LandmassPlanner.CELL);
+                    LandmassPlanner.Plan parent=localPlans.computeIfAbsent(key(cx,cz),k->planner.at(cx*LandmassPlanner.CELL+32,cz*LandmassPlanner.CELL+32,land));
+                    offset=LandmassPlanner.satelliteOffset(seed,fx,fz,parent.at(fx,fz));
+                }
             }
             int surface=chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,lx,lz);
             int bottom=cut?Integer.MAX_VALUE:FractureShape.bottom(seed,x,z,Math.max(0,edge));
