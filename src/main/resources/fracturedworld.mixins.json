@@ -4,7 +4,8 @@
   "package": "com.ronecfrost.fracturedworld.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
-    "ChunkStatusTasksMixin"
+    "ChunkStatusTasksMixin",
+    "ProtoChunkTicksAccess"
   ],
   "injectors": {
     "defaultRequire": 1

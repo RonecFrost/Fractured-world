@@ -5,6 +5,8 @@ import java.util.EnumSet;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.WeakHashMap;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.tags.BiomeTags;
@@ -23,7 +25,9 @@ import net.minecraft.world.level.levelgen.Heightmap;
 public final class FractureCarver {
     private FractureCarver() {}
     private static final int OCEAN=1,BEACH=2,RIVER=4;
-    private record Column(boolean cut,long deepMask,int bottom,int dryDistance,boolean outlet,int top) {}
+    private record Column(boolean cut,long deepMask,int bottom,int dryDistance,boolean outlet,int top,int offset) {}
+    private static final Map<ServerLevel,LandmassPlanner> PLANNERS=new WeakHashMap<>();
+    private static synchronized LandmassPlanner planner(ServerLevel level){return PLANNERS.computeIfAbsent(level,l->new LandmassPlanner(l.getSeed()));}
     private record Outlet(int ax,int az,int bx,int bz) {}
     public static void carve(WorldGenContext context,ChunkAccess chunk) {
         long seed=context.level().getSeed();
@@ -32,13 +36,16 @@ public final class FractureCarver {
         int sea=context.generator().getSeaLevel(),min=chunk.getMinBuildHeight();
         int x0=chunk.getPos().getMinBlockX(),z0=chunk.getPos().getMinBlockZ();
         Map<Long,Integer> biomes=new HashMap<>();
+        LandmassPlanner planner=planner(context.level());
+        java.util.function.BiPredicate<Integer,Integer> land=(x,z)->(biome(source,sampler,sea,x>>2,z>>2,biomes)&OCEAN)==0;
+        Map<Long,LandmassPlanner.Plan> localPlans=new HashMap<>();
         Map<Long,Double> coast=new HashMap<>();
         List<FractureShape.Satellite> satellites=new ArrayList<>();
         List<Outlet> outlets=new ArrayList<>();
         // Candidates selected from a fixed seed grid; all chunks see the same rings.
         int cell=FractureShape.SATELLITE_CELL;
-        for(int gx=Math.floorDiv(x0-30,cell);gx<=Math.floorDiv(x0+45,cell);gx++)
-            for(int gz=Math.floorDiv(z0-30,cell);gz<=Math.floorDiv(z0+45,cell);gz++) {
+        for(int gx=Math.floorDiv(x0-23,cell);gx<=Math.floorDiv(x0+38,cell);gx++)
+            for(int gz=Math.floorDiv(z0-23,cell);gz<=Math.floorDiv(z0+38,cell);gz++) {
                 FractureShape.Satellite s=FractureShape.candidate(seed,gx,gz);
                 if(s==null) continue;
                 int sx=(int)Math.round(s.x()),sz=(int)Math.round(s.z());
@@ -46,7 +53,7 @@ public final class FractureCarver {
                 if(!FractureShape.coastalCandidate(s,d)) continue;
                 // Avoid fragment rings crossing a nearby river or its mouth.
                 boolean nearRiver=false;
-                int r=(int)Math.ceil((s.radius()+s.gap()+8)/4);
+                int r=(int)Math.ceil((s.radius()+s.gap()+2)/4);
                 for(int a=-r;a<=r&&!nearRiver;a++) for(int b=-r;b<=r;b++)
                     if(a*a+b*b<=r*r && (biome(source,sampler,sea,(sx>>2)+a,(sz>>2)+b,biomes)&RIVER)!=0) {nearRiver=true;break;}
                 if(!nearRiver) satellites.add(s);
@@ -76,19 +83,38 @@ public final class FractureCarver {
             double edge=outlet?Math.max(0,shore):FractureShape.roundedShore(seed,x,z,shore);
             boolean cut=ocean||(!outlet&&edge<0);
             double islandRadius=0;
+            FractureShape.Satellite fragment=null;
             if(!cut&&!outlet) for(FractureShape.Satellite s:satellites) {
                 double f=FractureShape.satelliteEdge(seed,s,x,z);
-                if(f>=0) {islandRadius=s.radius();edge=Math.min(edge,f);}
+                if(f>=0) {fragment=s;islandRadius=s.radius();edge=Math.min(edge,f);}
                 else if(f> -s.gap()) {cut=true;break;}
                 else edge=Math.min(edge,-f-s.gap());
+            }
+            int offset=-144;
+            if(!ocean){
+                // One coarse plan per 64-block land cell; fine coast slivers resolve individually.
+                long planKey=key(Math.floorDiv(x,LandmassPlanner.CELL),Math.floorDiv(z,LandmassPlanner.CELL));
+                LandmassPlanner.Plan plan=localPlans.computeIfAbsent(planKey,k->planner.at(Math.floorDiv(x,LandmassPlanner.CELL)*LandmassPlanner.CELL+32,Math.floorDiv(z,LandmassPlanner.CELL)*LandmassPlanner.CELL+32,land));
+                offset=plan.at(x,z);
+                if(plan.split()){
+                    double gap=plan.gapDistance(x,z);
+                    if(gap<0)cut=true;
+                    edge=Math.min(edge,gap);
+                }
+                if(fragment!=null)offset=LandmassPlanner.satelliteOffset(seed,(int)fragment.x(),(int)fragment.z(),offset);
             }
             int surface=chunk.getHeight(Heightmap.Types.OCEAN_FLOOR_WG,lx,lz);
             int bottom=cut?Integer.MAX_VALUE:FractureShape.bottom(seed,x,z,Math.max(0,edge));
             int top=Integer.MAX_VALUE;
-            if(!cut&&!outlet && edge<13) {
+            if(!cut&&!outlet && edge<26) {
                 // Bevel the original top as well as the bottom, leaving a rounded cliff shoulder.
                 top=surface-FractureShape.bevel(edge);
-                bottom=Math.min(bottom,top-4);
+                // The two surfaces meet in a thin rounded rim, rather than a 40-block wall.
+                double round=Math.sqrt(Math.max(0,Math.min(1,edge/26.0)));
+                int rimBottom=top-(int)Math.round(4+42*round);
+                double blend=Math.max(0,Math.min(1,edge/26.0));
+                bottom=(int)Math.round(rimBottom*(1-blend)+bottom*blend);
+                bottom=Math.max(-59,Math.min(bottom,top-3));
             }
             if(!cut&&islandRadius>0) {
                 bottom=Math.min(top==Integer.MAX_VALUE?surface-4:top-4,FractureShape.satelliteBottom(surface,edge,islandRadius));
@@ -98,7 +124,7 @@ public final class FractureCarver {
             // Keep beaches dry even where their original biome is wide.
             if((biome&BEACH)!=0) dist=0;
             long deep=ocean?FractureShape.deepMask(seed,x,z):0L;
-            columns[lx*16+lz]=new Column(cut,deep,bottom,dist,outlet,top);
+            columns[lx*16+lz]=new Column(cut,deep,bottom,dist,outlet,top,offset);
         }
         BlockPos.MutableBlockPos pos=new BlockPos.MutableBlockPos();
         BlockState air=Blocks.AIR.defaultBlockState();
@@ -140,10 +166,12 @@ public final class FractureCarver {
                 }
             }
         }
-        if(changed) {
-            Heightmap.primeHeightmaps(chunk,EnumSet.allOf(Heightmap.Types.class));
-            chunk.setUnsaved(true);
-        }
+        int[] shifts=new int[256];
+        for(int i=0;i<256;i++)shifts[i]=columns[i].offset();
+        VerticalRelocator.move(context,chunk,shifts);
+        for(var entry:chunk.getHeightmaps())java.util.Arrays.fill(entry.getValue().getRawData(),0L);
+        Heightmap.primeHeightmaps(chunk,EnumSet.allOf(Heightmap.Types.class));
+        chunk.setUnsaved(true);
     }
     private static long key(int x,int z) {return ((long)x<<32)^(z&0xffffffffL);}
     private static int biome(BiomeSource source,Climate.Sampler sampler,int sea,int qx,int qz,Map<Long,Integer> cache) {

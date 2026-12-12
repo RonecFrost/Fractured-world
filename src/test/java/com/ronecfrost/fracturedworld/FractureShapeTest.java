@@ -23,9 +23,10 @@ public final class FractureShapeTest {
            FractureShape.fluidAction(0,20,false,0)!=FractureShape.DRAIN||
            FractureShape.fluidAction(0,20,true,-20)!=FractureShape.DRAIN||
            FractureShape.fluidAction(36,20,false,0)!=FractureShape.KEEP)throw new AssertionError("Bad river drainage");
-        if(FractureShape.bevel(0)<=FractureShape.bevel(8)||FractureShape.bevel(13)!=0||
+        if(FractureShape.bevel(0)<=FractureShape.bevel(8)||FractureShape.bevel(26)!=0||
            FractureShape.segmentDistance(4,2,0,0,8,0)!=2)throw new AssertionError("Bad shoreline geometry");
         if(deep==0||empty==0||eligible<=oldEligible||candidates==0||spikeSteps==0)throw new AssertionError("Missing geometry variation");
+        LandmassPlannerTest.run();
         System.out.println("Shape checks passed: "+deep+" deep samples, "+empty+" empty, "+candidates+" satellite candidates.");
     }
 }

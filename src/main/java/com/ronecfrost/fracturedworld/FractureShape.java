@@ -26,16 +26,16 @@ public final class FractureShape {
         double detail=(noise(seed+31,x,z,32)-0.5)*6+(noise(seed+32,x,z,9)-0.5)*2;
         return Math.max(-59,Math.min(30,(int)Math.round(lerp(lip,interior,t)+detail)));
     }
-    public static final int SATELLITE_CELL=64;
+    public static final int SATELLITE_CELL=40;
     public record Satellite(double x,double z,double radius,double gap) {}
     public static Satellite candidate(long seed,int gx,int gz) {
-        if(unit(seed+201,gx,gz)>0.68) return null;
-        return new Satellite(gx*64.0+32+20*(unit(seed+202,gx,gz)-0.5),
-            gz*64.0+32+20*(unit(seed+203,gx,gz)-0.5),
-            8+9*unit(seed+204,gx,gz),5+5*unit(seed+205,gx,gz));
+        if(unit(seed+201,gx,gz)>0.94) return null;
+        return new Satellite(gx*40.0+20+4*(unit(seed+202,gx,gz)-0.5),
+            gz*40.0+20+4*(unit(seed+203,gx,gz)-0.5),
+            6+6*unit(seed+204,gx,gz),4+2*unit(seed+205,gx,gz));
     }
     public static boolean coastalCandidate(Satellite s,double signedShore) {
-        return signedShore>=s.radius()+4 && signedShore<=s.radius()+15;
+        return signedShore>=s.radius()+1 && signedShore<=s.radius()+22;
     }
     // Positive inside the fragment, negative in its surrounding gap.
     public static double satelliteEdge(long seed,Satellite s,int x,int z) {
@@ -59,11 +59,11 @@ public final class FractureShape {
         return Math.hypot(x-(ax+t*dx),z-(az+t*dz));
     }
     public static int bevel(double edge) {
-        return (int)Math.round(13*Math.pow(1-smooth(Math.max(0,Math.min(1,edge/13.0))),1.3));
+        return (int)Math.round(25*(1-Math.sqrt(Math.max(0,1-Math.pow(1-Math.max(0,Math.min(1,edge/26.0)),2)))));
     }
     public static int satelliteBottom(int surface,double edge,double radius) {
         double t=Math.sqrt(Math.max(0,Math.min(1,edge/Math.max(1,radius))));
-        return Math.max(-59,surface-(int)Math.round(8+39*t));
+        return Math.max(-59,surface-(int)Math.round(5+35*t));
     }
     public static final double DEEP_CHANCE=0.73;
     public static final int DEEP_CELL=144;
