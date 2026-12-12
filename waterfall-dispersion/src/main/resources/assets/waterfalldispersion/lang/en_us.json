@@ -7,5 +7,9 @@
   "waterfalldispersion.configuration.cleanActiveTails": "Trim active over-limit water",
   "waterfalldispersion.configuration.mist": "Enable mist particles",
   "waterfalldispersion.configuration.mistDistance": "Mist dispersal distance (blocks)",
-  "waterfalldispersion.configuration.mistDensity": "Mist density (1–3)"
+  "waterfalldispersion.configuration.mistDensity": "Mist density (1–3)",
+  "waterfalldispersion.configuration.mistRange": "Mist render range (blocks)",
+  "waterfalldispersion.configuration.particleBudget": "Global particle budget per tick",
+  "waterfalldispersion.configuration.drift": "Mist drift direction",
+  "waterfalldispersion.configuration.driftStrength": "Drift strength (%)"
 }

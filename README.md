@@ -13,4 +13,4 @@ Use fresh worlds (same seed for comparison). Existing chunks retain old terrain.
 Java 21, Gradle 8.14.3: gradle build. CI publishes the versioned JAR on success.
 
 ## Standalone companion: Waterfall Dispersion
-A separate NeoForge mod and JAR lives in [waterfall-dispersion](waterfall-dispersion/README.md). It limits long continuous water falls and adds optional client mist. Install either mod or both. See its independent release tag, waterfall-v0.1.0.
+A separate NeoForge mod and JAR lives in [waterfall-dispersion](waterfall-dispersion/README.md). It limits long continuous water falls and adds optional client mist. Install either mod or both. See its independent release tag, waterfall-v0.1.1.

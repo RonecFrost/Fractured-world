@@ -3,7 +3,7 @@ loaderVersion="[4,)"
 license="All Rights Reserved"
 [[mods]]
 modId="waterfalldispersion"
-version="0.1.0"
+version="0.1.1"
 displayName="Waterfall Dispersion"
 description="Limits uninterrupted waterfalls and adds dissipating mist."
 [[mixins]]

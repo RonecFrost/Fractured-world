@@ -1,10 +1,13 @@
-# Waterfall Dispersion v0.1.0
-Standalone Minecraft 1.21.1 / NeoForge 21.1.219+ mod, no Fractured World dependency. Install the waterfall-dispersion JAR independently or alongside Fractured World. Does not change world generation.
+# Waterfall Dispersion v0.1.1
+Standalone Minecraft 1.21.1 / NeoForge 21.1.219+ mod. No Fractured World dependency. Waterfall propagation and active-tail cleanup are unchanged from v0.1.0.
 
-## Configuration
-Minecraft title screen > Mods > Waterfall Dispersion > Config. Built-in NeoForge config screen; no extra config mod. Common: enable, maximum fall length (8–256, default 64), trim active over-limit tails (default true). Client: mist enabled, dispersal distance (0–40, default 20), density (1–3, default 2). Changes are read on subsequent fluid/display ticks. In singleplayer the common config controls gameplay. Dedicated servers use their own common file; client mist assumes its local length matches server settings (no custom sync yet).
+## Mist overhaul
+- Existing client display ticks discover nearby waterfall tips (including from up to four falling blocks above a tip); a bounded local cache then emits continuously on client ticks, instead of relying on a rare random tick for each particle.
+- Real vanilla splash/falling-water particles form the dense wet tip. Custom translucent cloud puffs grow, move downward and fan outward, slow their descent and fade as they age. Reuses vanilla cloud textures. No fluid blocks, server particle traffic or entities.
+- FLOW estimates the horizontal direction at the top of a falling column, using the fluid flow vector or upstream neighbors. Ambiguous sources fall back west. Cardinal directions and STILL available. This is an estimate, not a stored history of the actual water path.
+- Distance-based emission frequency and global per-client budget; particle setting still applies. No world scans or chunk loading. Discovery is limited by vanilla nearby display ticks, so a distant or newly visible tip may take a moment to appear.
+- Existing config values retained. Mods > Waterfall Dispersion > Config: density 1–3 (default 2), mist distance 0–40 (20), render range 8–48 (32), global particles/tick 16–256 (96), drift direction FLOW, drift strength 0–200% (100). Near medium emitters request 12 particles/tick, subject to budget and vanilla settings. Lower density/budget for weak computers.
 
-## Mechanics
-Limits consecutive vanilla falling-water blocks in the same column, not water sources, horizontal channels or bubble columns. Interruptions reset the count. The limiter affects enclosed flowing-water shafts too. Existing active over-limit tails can be trimmed on fluid ticks; dormant waterfalls aren't scanned, and changes to stopped falls may require breaking/replacing the water source or otherwise re-triggering flow. Back up existing worlds before testing. No lava limit, custom shaders, fading water mesh, or custom particle assets. Mist is nearby vanilla splash/cloud particles; it is not a fluid or an entity. Actual in-game flow, particle appearance, multiplayer, performance and compatibility with other fluid mixins are unverified until tested.
-
-Build: gradle :waterfall-dispersion:build. Independent prerelease tag waterfall-v0.1.0.
+## Limitations
+Visual appearance and frame rate require real client testing. Particle settings and vanilla distance culling can reduce density; mist is not drawn as distant LOD terrain. Dedicated server gameplay config is separate; client assumes matching max fall settings. Existing stopped falls may need a fluid update after changing length. Enclosed falling shafts are still limited. Back up existing worlds.
+Build: gradle :waterfall-dispersion:build. Separate release tag waterfall-v0.1.1.
