@@ -3,7 +3,7 @@ loaderVersion="[4,)"
 license="All Rights Reserved"
 [[mods]]
 modId="fracturedworld"
-version="0.1.2"
+version="0.1.3"
 displayName="Fractured World"
 description="A seed-based post-generation carving experiment for floating continents."
 [[mixins]]
